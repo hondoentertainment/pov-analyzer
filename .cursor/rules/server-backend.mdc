@@ -1,0 +1,15 @@
+---
+description: Express API, Ollama integration, heuristics conventions
+globs: server/**/*.mjs
+alwaysApply: false
+---
+
+# Server / Ollama
+
+- Use ES modules (`.mjs`). Load env via `dotenv/config` in `index.mjs` only.
+- **App factory:** HTTP stack lives in **`server/app.mjs`** (`createApp(loadConfig())`); **`server/index.mjs`** only creates the server and handles shutdown.
+- **Limits:** `envInt` / `finiteOr` patterns — never allow `NaN` for chunk size or document caps; centralize in **`server/config.mjs`**.
+- **Chunking:** Line numbers in prompts are **global** across the document; merge chunks in order.
+- **Errors:** Classify transport vs parse (`parse_failed` vs `classifyOllamaError`). Do not log full manuscript text. Use **`server/logger.mjs`**; Multer errors → **400** JSON where appropriate.
+- **Tests:** `heuristic.mjs` → `heuristic.test.mjs`; HTTP contracts → `app.test.mjs`.
+- **Static UI:** `SERVE_STATIC=1` serves `dist/`; register API routes before `express.static` and SPA fallback. Document in `docs/DEPLOYMENT.md`.

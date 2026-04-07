@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "project": "pov-analyzer",
+  "documentation_index": "docs/README.md",
+  "task_index": "docs/TASK-INDEX.md",
+  "playbook": "docs/AGENT-PLAYBOOK.md",
+  "agents": [
+    {
+      "id": "orchestrator",
+      "title": "Orchestrator",
+      "path": "docs/agents/ORCHESTRATOR.md",
+      "primary_paths": []
+    },
+    {
+      "id": "backend-llm",
+      "title": "Backend / LLM",
+      "path": "docs/agents/BACKEND-LLM.md",
+      "primary_paths": ["server/index.mjs", "server/app.mjs", "server/config.mjs", "server/heuristic.mjs", "server/editor-llm.mjs"]
+    },
+    {
+      "id": "frontend-ux",
+      "title": "Frontend / UX",
+      "path": "docs/agents/FRONTEND-UX.md",
+      "primary_paths": ["src/App.tsx", "src/App.css", "src/ErrorBoundary.tsx", "src/apiBase.ts", "src/reviewExport.ts"]
+    },
+    {
+      "id": "qa-vitest",
+      "title": "QA / Vitest",
+      "path": "docs/agents/QA-VITEST.md",
+      "primary_paths": ["server/heuristic.test.mjs", "server/app.test.mjs", "vitest.config.mjs", "scripts/smoke-api.mjs"]
+    },
+    {
+      "id": "docs",
+      "title": "Documentation",
+      "path": "docs/agents/DOCS.md",
+      "primary_paths": ["docs", "README.md", "AGENTS.md", "CONTRIBUTING.md", ".env.example"]
+    },
+    {
+      "id": "devops",
+      "title": "DevOps / CI / deployment",
+      "path": "docs/agents/DEVOPS.md",
+      "primary_paths": [".github/workflows", "package.json", "docs/DEPLOYMENT.md", "docs/OPERATIONS.md"]
+    },
+    {
+      "id": "security",
+      "title": "Security & privacy",
+      "path": "docs/agents/SECURITY.md",
+      "primary_paths": ["server/app.mjs", "server/config.mjs", "server/index.mjs", "docs/SECURITY-AND-PRIVACY.md"]
+    },
+    {
+      "id": "audit-readonly",
+      "title": "Read-only audit",
+      "path": "docs/agents/AUDIT.md",
+      "primary_paths": []
+    }
+  ],
+  "cursor_rules_glob": ".cursor/rules/*.mdc"
+}

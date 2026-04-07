@@ -1,0 +1,13 @@
+---
+description: Multi-agent roles, manifest, and playbook pointers
+globs: AGENTS.md,docs/agents/**,docs/AGENT-PLAYBOOK.md,.agents/manifest.json
+alwaysApply: false
+---
+
+# Agent orchestration
+
+- **Roster:** [docs/agents/README.md](../../docs/agents/README.md) — Backend, Frontend, QA, Docs, DevOps, Security, Audit (read-only), Orchestrator.
+- **Workflows:** [docs/AGENT-PLAYBOOK.md](../../docs/AGENT-PLAYBOOK.md) — parallel splits, forbidden overlaps.
+- **Machine-readable:** [`.agents/manifest.json`](../../.agents/manifest.json) — `id`, `path`, `primary_paths`.
+- **Routing:** [docs/TASK-INDEX.md](../../docs/TASK-INDEX.md) for “which doc?” tasks.
+- Adding a role: new `docs/agents/*.md` + table rows in `AGENTS.md`, `docs/agents/README.md`, and `manifest.json`.

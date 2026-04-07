@@ -1,0 +1,12 @@
+---
+description: POV Analyzer product context and invariants for all agents
+alwaysApply: true
+---
+
+# POV Analyzer — core context
+
+- **Stack:** Vite + React (TS) UI, Express `.mjs` API, Ollama via OpenAI-compatible `/v1/chat/completions`, heuristic fallback in `server/heuristic.mjs`.
+- **Dev:** `npm run dev` — UI proxied `/api` → API `:8787`. Verify with `npm test` + `npm run build`.
+- **Contracts:** Document API/env changes in `docs/API.md` and `docs/ENVIRONMENT.md`. Model JSON/prompt: `docs/MODEL-CONTRACT.md`. Agent roles: `AGENTS.md`, `docs/agents/`, `docs/TASK-INDEX.md`.
+- **Privacy default:** Local inference only; do not add cloud LLM calls without explicit docs + user intent.
+- **Exports:** Full review only (not filtered rows); keep UI copy honest if behavior changes.

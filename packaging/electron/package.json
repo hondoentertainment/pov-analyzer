@@ -1,0 +1,12 @@
+{
+  "name": "pov-analyzer-electron-shell",
+  "private": true,
+  "version": "0.2.0",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}

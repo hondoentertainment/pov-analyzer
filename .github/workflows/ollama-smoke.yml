@@ -1,0 +1,39 @@
+# Optional manual run: full stack + Ollama + minimal POST /api/analyze
+name: Ollama smoke (manual)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OLLAMA_MODEL: tinyllama
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+      - name: Start Ollama daemon
+        run: |
+          nohup ollama serve > ollama.log 2>&1 &
+          sleep 5
+      - run: ollama pull tinyllama
+      - name: Start app
+        run: |
+          nohup npx cross-env SERVE_STATIC=1 OLLAMA_MODEL=tinyllama node server/index.mjs > app.log 2>&1 &
+          sleep 4
+      - name: Health
+        run: curl -sSf http://127.0.0.1:8787/api/health
+      - name: Analyze (sync JSON)
+        run: |
+          curl -sSf -X POST http://127.0.0.1:8787/api/analyze \
+            -H "Content-Type: application/json" \
+            -d '{"text":"I walked in.\nShe left.","desiredPov":"first","ignoreDialogueHeuristic":false}' \
+            | head -c 800

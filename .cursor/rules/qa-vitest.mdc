@@ -1,0 +1,11 @@
+---
+description: Vitest heuristic tests and CI expectations
+globs: server/**/*.test.mjs,vitest.config.mjs,.github/workflows/*.yml
+alwaysApply: false
+---
+
+# QA / Vitest
+
+- Tests live in `server/*.test.mjs` (`heuristic.test.mjs`, `app.test.mjs`); config: `vitest.config.mjs`. Run `npm test` before PRs.
+- Heuristic changes require **same-PR** test updates; HTTP / Multer / health changes should extend **`app.test.mjs`**. See [docs/TESTING.md](../../docs/TESTING.md).
+- Default CI must **not** depend on Ollama. Optional: **`npm run smoke`** with **`RUN_OLLAMA_TESTS=1`** against a running server; optional Ollama GitHub workflow is documented in TESTING.

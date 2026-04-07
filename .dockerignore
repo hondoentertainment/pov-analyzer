@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.env
+.env.*
+*.md
+e2e
+test-results
+playwright-report
+.cursor
+.vscode
+packaging/electron/node_modules

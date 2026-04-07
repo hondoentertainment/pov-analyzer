@@ -1,0 +1,11 @@
+---
+description: Documentation and agent roster maintenance
+globs: docs/**/*.md,README.md,AGENTS.md,CONTRIBUTING.md,.env.example,.github/**/*.md,.github/**/*.yml,.agents/manifest.json
+alwaysApply: false
+---
+
+# Documentation agent rules
+
+- Link to `docs/README.md` from README when adding new pages. Keep env tables in sync with `server/index.mjs` / `editor-llm.mjs`.
+- If API fields change, update `docs/API.md` and user-facing `docs/USER-GUIDE.md` when behavior is visible.
+- When adding agent roles, update `docs/agents/README.md`, the role file, and root `AGENTS.md`.

@@ -1,0 +1,13 @@
+---
+description: React UI, exports, filters, API response handling
+globs: src/**/*.tsx,src/**/*.ts,src/**/*.css
+alwaysApply: false
+---
+
+# React frontend
+
+- **API base:** Use `apiUrl()` from `src/apiBase.ts` for all `fetch` calls; supports optional `VITE_API_BASE_URL` at build time.
+- **TypeScript:** Keep strict typing for API payloads; guard unknown JSON fields.
+- **Filters:** `Everything` shows all lines. Exports always use full `rows`, not the filtered view — state this in UI if adding formats.
+- **Downloads:** Use delayed `revokeObjectURL` after anchor click; append/remove `<a>` for compatibility.
+- **A11y:** Preserve `role` / `aria-label` on control groups; use `role="alert"` for blocking errors.
