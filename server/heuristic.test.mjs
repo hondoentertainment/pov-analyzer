@@ -79,4 +79,12 @@ describe('heuristicAnalyze golden cases', () => {
     const plain = heuristicAnalyze(lines, 'third_limited');
     expect(plain[0].status).toBe('issue');
   });
+
+  it('ignoreDialogue skips pronouns inside guillemets', () => {
+    const lines = splitLines('She thought, «I should go.»');
+    const withOpt = heuristicAnalyze(lines, 'third_limited', { ignoreDialogue: true });
+    expect(withOpt[0].status).toBe('ok');
+    const plain = heuristicAnalyze(lines, 'third_limited');
+    expect(plain[0].status).toBe('issue');
+  });
 });

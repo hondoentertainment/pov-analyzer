@@ -11,8 +11,9 @@ export function splitLines(text) {
  */
 export function stripQuotedForHeuristic(s) {
   return s
-    .replace(/\u201C([^\u201C\\]|\\.)*\u201D/g, (m) => ' '.repeat(m.length))
-    .replace(/\u2018([^\u2018\\]|\\.)*\u2019/g, (m) => ' '.repeat(m.length))
+    .replace(/\u201c([\s\S]*?)\u201d/g, (m) => ' '.repeat(m.length))
+    .replace(/\u2018([\s\S]*?)\u2019/g, (m) => ' '.repeat(m.length))
+    .replace(/«[^»]*»/g, (m) => ' '.repeat(m.length))
     .replace(/"([^"\\]|\\.)*"/g, (m) => ' '.repeat(m.length))
     .replace(/'([^'\\]|\\.)*'/g, (m) => ' '.repeat(m.length));
 }

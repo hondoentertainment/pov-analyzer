@@ -30,9 +30,10 @@ npm run smoke
 - **`SMOKE_BASE_URL`** — default `http://127.0.0.1:8787`.
 - **`RUN_OLLAMA_TESTS=1`** — also runs **`POST /api/analyze`** (needs reachable Ollama + model).
 
-### Optional Ollama workflow
+### Optional Ollama workflows
 
-`.github/workflows/ollama-smoke.yml` — **workflow_dispatch** only: installs Ollama on Ubuntu, pulls `tinyllama`, runs a minimal `POST /api/analyze`.
+- **`ollama-smoke.yml`** — **workflow_dispatch** only: Ollama + `tinyllama` + sync **`POST /api/analyze`**.
+- **`ollama-integration.yml`** — **workflow_dispatch** or **weekly** schedule: same stack plus **`node scripts/verify-sse.mjs`** to assert **`/api/analyze/stream`** emits **`start`** and a terminal event.
 
 ### Adding heuristic tests
 

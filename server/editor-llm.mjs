@@ -219,18 +219,23 @@ export async function ollamaChat({ system, user, signal: userSignal }) {
   const timeoutSig = AbortSignal.timeout(timeoutMs);
   const signal = userSignal ? mergeAbortSignals(timeoutSig, userSignal) : timeoutSig;
 
+  const payload = {
+    model,
+    temperature: 0.2,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user },
+    ],
+  };
+  if (process.env.OLLAMA_JSON_OBJECT === '1' || process.env.OLLAMA_JSON_OBJECT === 'true') {
+    payload.response_format = { type: 'json_object' };
+  }
+
   const res = await fetch(`${base}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal,
-    body: JSON.stringify({
-      model,
-      temperature: 0.2,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-    }),
+    body: JSON.stringify(payload),
   });
 
   const bodyText = await res.text();

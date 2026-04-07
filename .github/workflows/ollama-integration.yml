@@ -1,0 +1,45 @@
+# Weekly + manual: Ollama + health + sync analyze + SSE stream verification
+name: Ollama integration
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OLLAMA_MODEL: tinyllama
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+      - name: Start Ollama daemon
+        run: |
+          nohup ollama serve > ollama.log 2>&1 &
+          sleep 6
+      - run: ollama pull tinyllama
+      - name: Start app
+        run: |
+          nohup npx cross-env SERVE_STATIC=1 OLLAMA_MODEL=tinyllama node server/index.mjs > app.log 2>&1 &
+          sleep 5
+      - name: Health
+        run: curl -sSf http://127.0.0.1:8787/api/health | head -c 1200
+      - name: Analyze (sync JSON)
+        run: |
+          curl -sSf -X POST http://127.0.0.1:8787/api/analyze \
+            -H "Content-Type: application/json" \
+            -d '{"text":"I walked in.\nShe left.","desiredPov":"first","ignoreDialogueHeuristic":false}' \
+            | head -c 1200
+      - name: Analyze stream (SSE contract)
+        run: node scripts/verify-sse.mjs
+        env:
+          BASE_URL: http://127.0.0.1:8787

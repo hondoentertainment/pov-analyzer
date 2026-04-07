@@ -1,5 +1,14 @@
 # Deployment
 
+## Reference topologies
+
+| Topology | What runs where | Typical use |
+|----------|-----------------|-------------|
+| **A — Single process** | `npm start` (or Docker **app** image): Express serves **`dist/`** + `/api` on one port; Ollama on same host or Docker network. | Local author machine, LAN, single VM. |
+| **B — Split** | Static **`dist/`** on a CDN or static host; Express API on another origin (**no** `SERVE_STATIC`); browser uses **`VITE_API_BASE_URL`**. Ollama must be reachable **from the API host**, not from the static host. | Team internal tools, split scaling. **Do not** point the browser directly at a public Ollama instance for private manuscripts. |
+
+See **[VERCEL-STATIC.md](./VERCEL-STATIC.md)** if you host only the SPA on Vercel (topology **B** subset). TLS + proxy examples: **[REVERSE-PROXY.md](./REVERSE-PROXY.md)**.
+
 ## Single-process (UI + API, recommended for local / LAN)
 
 1. Build the client:

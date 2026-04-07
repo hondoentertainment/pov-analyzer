@@ -49,6 +49,25 @@ export function buildCsv(rows: LineRow[]) {
   return lines.join('\r\n');
 }
 
+/** Side-by-side original vs suggested for lines that have a rewrite (diff-friendly in editors). */
+export function buildSuggestedPatchText(rows: LineRow[]) {
+  const withSug = rows.filter((r) => r.suggested && String(r.suggested).trim());
+  if (!withSug.length) return '';
+  const parts: string[] = ['# Suggested line rewrites', '', '_Only lines with a non-empty suggested rewrite._', ''];
+  for (const r of withSug) {
+    parts.push(`## Line ${r.line}`, '');
+    parts.push('### Original');
+    parts.push('```text');
+    parts.push((r.original ?? '').trimEnd());
+    parts.push('```', '');
+    parts.push('### Suggested');
+    parts.push('```text');
+    parts.push(String(r.suggested).trimEnd());
+    parts.push('```', '');
+  }
+  return parts.join('\n');
+}
+
 export function downloadText(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);

@@ -10,6 +10,7 @@ The API loads a **`.env`** file from the **project root** (via `dotenv` in `serv
 | `OLLAMA_MODEL` | `llama3.2` | Model tag (`ollama list`, `ollama pull …`) |
 | `OLLAMA_TIMEOUT_MS` | `300000` | Per-request timeout in ms (minimum clamped to 5000 in code) |
 | `OLLAMA_CHUNK_LINES` | `100` | Lines per chunk for long docs (clamped between **20** and **200**) |
+| `OLLAMA_JSON_OBJECT` | unset | Set to `1` or `true` to send OpenAI-style **`response_format: { type: 'json_object' }`** on chat completions (Ollama ≥ recent versions). **Off by default**; enable only if your model supports it—otherwise completions may fail or ignore the flag. |
 
 ## Server listen and static UI
 

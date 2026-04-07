@@ -25,7 +25,7 @@ flowchart LR
 
 | Path | Role |
 |------|------|
-| `src/` | React SPA: `App.tsx` (main UI), `ErrorBoundary.tsx`, `apiBase.ts` (`apiUrl()` + optional `VITE_API_BASE_URL`), `reviewExport.ts` (exports), styles |
+| `src/` | React SPA: `App.tsx` (main UI), `ErrorBoundary.tsx`, `sseParse.ts` (SSE frame folding for `/api/analyze/stream`), `apiBase.ts`, `reviewExport.ts` (exports + suggested-rewrite Markdown), styles |
 | `server/index.mjs` | HTTP server entry: `dotenv`, `createApp()`, graceful shutdown |
 | `server/app.mjs` | **`createApp(config)`**: middleware (request id, CORS, Helmet in prod, rate limits), `/api/*` routes, optional static + SPA fallback |
 | `server/config.mjs` | **`loadConfig()`**: port, document caps, CORS, JSON/upload limits, rate-limit knobs |

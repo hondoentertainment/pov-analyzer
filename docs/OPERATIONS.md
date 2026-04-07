@@ -25,6 +25,8 @@ For **self-hosted** or **LAN** deployments of POV Analyzer (API + UI + Ollama on
 | Wrong API host from browser | Rebuild client with `VITE_API_BASE_URL` for split deploy; see [DEPLOYMENT.md](./DEPLOYMENT.md). |
 | **429** Too Many Requests | Per-IP rate limits on analyze / upload / health; see **`RATE_LIMIT_*`** in [ENVIRONMENT.md](./ENVIRONMENT.md). For load tests set **`DISABLE_RATE_LIMIT=1`** (not for production). |
 | CORS errors in browser | Split deploy: set **`ALLOWED_ORIGINS`** to include the SPA origin. |
+| Spinner stuck / **partial stream** | Client disconnected? Check **`X-Request-Id`** in browser devtools and matching JSON log line on the server. If Ollama hung, restart Ollama or raise **`OLLAMA_TIMEOUT_MS`**. Re-run review; heuristic fallback appears if the model path throws. |
+| UI shows **Review cancelled** unexpectedly | Network drop, proxy idle timeout, or tab background throttling. Shorten chunk size (**`OLLAMA_CHUNK_LINES`**) or increase proxy **`read_timeout`**. |
 
 ## Restarts
 

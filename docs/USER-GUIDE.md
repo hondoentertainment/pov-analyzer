@@ -16,7 +16,7 @@ Inference runs on your computer through **Ollama** (when available). If Ollama i
 3. **Paste** text or **upload** `.txt`, `.md`, or `.docx`.
 4. Choose **Desired POV** from the dropdown.
 5. Optionally add **Custom POV / house rules** (e.g. “single close third on Dana only”, “present tense”).
-6. Optional: **Heuristic pass: ignore dialogue** — skips pronouns inside straight `"` / `'` quotes in the **heuristic** layer only (when Ollama fails or is offline).
+6. Optional: **Heuristic pass: ignore dialogue** — skips pronouns inside straight, curly, or **« guillemet »** quoted spans in the **heuristic** layer only (when Ollama fails or is offline).
 7. Click **Run line-by-line review**. Long works show **section progress**; use **Cancel** or **Esc** to stop an in-flight run.
 
 Draft text, POV, guidelines, and some toggles are saved in **local storage** automatically. Use **Clear saved draft** to reset.
@@ -44,13 +44,18 @@ The model uses richer definitions internally; your **custom guidelines** overrid
 
 **Export Markdown** and **Export CSV** default to the **full** review (all lines). Turn on **Exports use visible rows only** to export only what the current table filter shows (filenames `pov-review-filtered.*`).
 
+**Suggested rewrites** exports a Markdown file with **original vs suggested** pairs for every line that has a model suggestion—handy for diffing in an editor.
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
 |----------|--------|
 | **Ctrl+Enter** (in main text box) | Run review |
 | **Alt+1** … **Alt+4** (when not typing in a field) | Filters: Flagged / Issues / Suggestions / Everything |
+| **Alt+N** (when not typing in a field) | Jump to **next** issue or suggestion row in the current table (wraps to top) |
 | **Esc** | Cancel in-flight review |
+
+Open **First time here? Quick start** in the header for a short onboarding checklist.
 
 ## Tips for long drafts
 

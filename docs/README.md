@@ -19,6 +19,8 @@
 | [SECURITY-AND-PRIVACY.md](./SECURITY-AND-PRIVACY.md) | Everyone | Local processing, threat model |
 | [PACKAGING.md](./PACKAGING.md) | Maintainers | Desktop / Docker distribution notes |
 | [DEPLOYMENT.md](./DEPLOYMENT.md) | Operators | Production, LAN, split static+API |
+| [REVERSE-PROXY.md](./REVERSE-PROXY.md) | Operators | TLS, Caddy/nginx, `TRUST_PROXY`, `ALLOWED_ORIGINS` |
+| [VERCEL-STATIC.md](./VERCEL-STATIC.md) | Operators | Static SPA on Vercel + external API |
 | [DOCUMENTATION-STYLE.md](./DOCUMENTATION-STYLE.md) | Doc contributors | What to update when code changes |
 | [AGENT-PLAYBOOK.md](./AGENT-PLAYBOOK.md) | AI + humans | Multi-agent workflows |
 | [GLOSSARY.md](./GLOSSARY.md) | Everyone | UI and doc terminology |

@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildCsv,
   buildMarkdownReview,
+  buildSuggestedPatchText,
   downloadText,
   type LineRow,
 } from './reviewExport';
 import { apiUrl } from './apiBase';
+import { foldSseChunk } from './sseParse';
 import './App.css';
 
 type PovKey = 'first' | 'second' | 'third_limited' | 'third_omniscient' | 'third_objective';
@@ -87,6 +89,9 @@ export default function App() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [lineFilter, setLineFilter] = useState<LineFilter>(() => parseLineFilter(init.lineFilter));
   const [okSectionOpen, setOkSectionOpen] = useState(false);
+  const [reviewStartedAt, setReviewStartedAt] = useState<number | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const jumpAnchorRef = useRef<number | null>(null);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -197,6 +202,14 @@ export default function App() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!loading || reviewStartedAt == null) return;
+    const id = window.setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - reviewStartedAt) / 1000));
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [loading, reviewStartedAt]);
+
   const analyze = useCallback(async () => {
     setError(null);
     setLoading(true);
@@ -207,6 +220,8 @@ export default function App() {
     setChunkCount(null);
     setOkSectionOpen(false);
     setProgress(null);
+    setReviewStartedAt(Date.now());
+    setElapsedSec(0);
 
     const ac = new AbortController();
     abortRef.current = ac;
@@ -234,24 +249,14 @@ export default function App() {
       if (!reader) throw new Error('No response body');
 
       const dec = new TextDecoder();
-      let buf = '';
+      let carry = '';
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let sep: number;
-        while ((sep = buf.indexOf('\n\n')) >= 0) {
-          const block = buf.slice(0, sep);
-          buf = buf.slice(sep + 2);
-          const dataLine = block.split('\n').find((l) => l.startsWith('data:'));
-          if (!dataLine) continue;
-          const json = dataLine.slice(5).trim();
-          let ev: Record<string, unknown>;
-          try {
-            ev = JSON.parse(json) as Record<string, unknown>;
-          } catch {
-            continue;
-          }
+        const chunk = dec.decode(value, { stream: true });
+        const { carry: next, events } = foldSseChunk(chunk, carry);
+        carry = next;
+        for (const ev of events) {
           if (ev.type === 'start') {
             const total = Number(ev.totalChunks) || 1;
             setProgress({ chunk: 0, total });
@@ -280,44 +285,10 @@ export default function App() {
       abortRef.current = null;
       setLoading(false);
       setProgress(null);
+      setReviewStartedAt(null);
+      setElapsedSec(0);
     }
   }, [text, desiredPov, povGuidelines, ignoreDialogueHeuristic, applyComplete]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tgt = e.target as HTMLElement;
-      const tag = tgt.tagName;
-
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && tgt.id === 'body') {
-        e.preventDefault();
-        if (!loading && text.trim()) void analyze();
-        return;
-      }
-
-      if (e.key === 'Escape' && loading) {
-        e.preventDefault();
-        abortRef.current?.abort();
-        return;
-      }
-
-      if (e.altKey && !e.ctrlKey && !e.metaKey) {
-        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
-        const map: Record<string, LineFilter> = {
-          '1': 'flagged',
-          '2': 'issue',
-          '3': 'suggestion',
-          '4': 'all',
-        };
-        const next = map[e.key];
-        if (next) {
-          e.preventDefault();
-          setLineFilter(next);
-        }
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [loading, text, analyze]);
 
   const issueCount = rows?.filter((r) => r.status === 'issue').length ?? 0;
   const suggestCount = rows?.filter((r) => r.status === 'suggestion').length ?? 0;
@@ -359,6 +330,72 @@ export default function App() {
     );
   }, [exportRows, rows, exportVisibleOnly]);
 
+  const exportPatch = useCallback(() => {
+    if (!exportRows?.length) return;
+    const txt = buildSuggestedPatchText(exportRows);
+    if (!txt.trim()) {
+      setError('No suggested rewrites in the current export scope.');
+      return;
+    }
+    downloadText(
+      exportVisibleOnly ? 'pov-suggestions-filtered.md' : 'pov-suggestions.md',
+      txt,
+      'text/markdown;charset=utf-8'
+    );
+  }, [exportRows, exportVisibleOnly]);
+
+  const jumpToNextFlagged = useCallback(() => {
+    const flagged = filteredMain.filter((r) => r.status === 'issue' || r.status === 'suggestion');
+    if (!flagged.length) return;
+    const anchor = jumpAnchorRef.current ?? 0;
+    const next = flagged.find((r) => r.line > anchor) ?? flagged[0];
+    jumpAnchorRef.current = next.line;
+    const el = document.getElementById(`line-row-${next.line}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    window.setTimeout(() => el?.focus({ preventScroll: true }), 300);
+  }, [filteredMain]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tgt = e.target as HTMLElement;
+      const tag = tgt.tagName;
+
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && tgt.id === 'body') {
+        e.preventDefault();
+        if (!loading && text.trim()) void analyze();
+        return;
+      }
+
+      if (e.key === 'Escape' && loading) {
+        e.preventDefault();
+        abortRef.current?.abort();
+        return;
+      }
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+        if (e.key === 'n' || e.key === 'N') {
+          e.preventDefault();
+          jumpToNextFlagged();
+          return;
+        }
+        const map: Record<string, LineFilter> = {
+          '1': 'flagged',
+          '2': 'issue',
+          '3': 'suggestion',
+          '4': 'all',
+        };
+        const next = map[e.key];
+        if (next) {
+          e.preventDefault();
+          setLineFilter(next);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [loading, text, analyze, jumpToNextFlagged]);
+
   return (
     <div className="app">
       <header className="header">
@@ -385,12 +422,32 @@ export default function App() {
         <p className="kbd-hint">
           Shortcuts: <kbd>Ctrl</kbd>+<kbd>Enter</kbd> in the text box to run a review ·{' '}
           <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>4</kbd> filter (Flagged / Issues / Suggestions / Everything) when not typing ·{' '}
-          <kbd>Esc</kbd> cancel in-flight review
+          <kbd>Alt</kbd>+<kbd>N</kbd> next flagged row in the table · <kbd>Esc</kbd> cancel in-flight review
         </p>
+        <details className="onboarding">
+          <summary>First time here? Quick start</summary>
+          <ol className="onboarding-list">
+            <li>
+              Start <strong>Ollama</strong> and run <code>ollama pull &lt;model&gt;</code> (see banner if the API cannot reach it).
+            </li>
+            <li>Paste or upload prose, pick <strong>Desired POV</strong>, then <strong>Run line-by-line review</strong>.</li>
+            <li>
+              Large drafts run in <strong>sections</strong>; watch progress and use <strong>Cancel</strong> or <strong>Esc</strong> if
+              needed.
+            </li>
+            <li>
+              Use table filters and <strong>Export</strong> (Markdown, CSV, or <strong>Suggested rewrites</strong> for diff-friendly
+              pairs).
+            </li>
+          </ol>
+          <p className="onboarding-more">
+            Full detail: <code>docs/USER-GUIDE.md</code> in the repository.
+          </p>
+        </details>
       </header>
 
       <main className="main">
-        <section className="panel controls">
+        <section className="panel controls" aria-label="Review input">
           <label className="label" htmlFor="pov">
             Desired POV
           </label>
@@ -427,8 +484,8 @@ export default function App() {
               onChange={(e) => setIgnoreDialogueHeuristic(e.target.checked)}
             />
             <span>
-              Heuristic pass: ignore pronouns inside <strong>straight single/double quotes</strong> (dialogue). Full
-              Ollama review is unchanged.
+              Heuristic pass: ignore pronouns inside dialogue marked with straight, curly, or <strong>« guillemet</strong> quotes.
+              Full Ollama review is unchanged.
             </span>
           </label>
 
@@ -470,6 +527,7 @@ export default function App() {
                 {progress.chunk === 0
                   ? `Starting… (${progress.total} section${progress.total === 1 ? '' : 's'})`
                   : `Processing section ${progress.chunk} of ${progress.total}…`}
+                {loading && elapsedSec > 0 ? ` · ${elapsedSec}s elapsed` : ''}
               </p>
             )}
           </div>
@@ -483,7 +541,7 @@ export default function App() {
           </button>
         </section>
 
-        <section className="panel results">
+        <section className="panel results" aria-label="Review results">
           {llmError && (
             <div className="llm-error" role="alert">
               <strong>Model error ({llmError.code})</strong>
@@ -558,6 +616,12 @@ export default function App() {
                     <button type="button" className="btn-secondary" onClick={exportCsv}>
                       Export CSV
                     </button>
+                    <button type="button" className="btn-secondary" onClick={exportPatch}>
+                      Suggested rewrites
+                    </button>
+                    <button type="button" className="btn-secondary" onClick={jumpToNextFlagged}>
+                      Next flagged row
+                    </button>
                   </div>
                 </div>
               </div>
@@ -572,13 +636,16 @@ export default function App() {
                 </span>
               </label>
 
-              <table className="grid">
+              <table className="grid" aria-label="Line by line POV review">
+                <caption className="sr-only">
+                  Original lines, status, and notes. Use Next flagged row or Alt+N to move through issues and suggestions.
+                </caption>
                 <thead>
                   <tr>
-                    <th>#</th>
-                    <th>Original</th>
-                    <th>Status</th>
-                    <th>Notes &amp; recommendation</th>
+                    <th scope="col">#</th>
+                    <th scope="col">Original</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Notes &amp; recommendation</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -590,7 +657,12 @@ export default function App() {
                     </tr>
                   ) : (
                     filteredMain.map((r) => (
-                      <tr key={r.line} className={`row row--${r.status}`}>
+                      <tr
+                        key={r.line}
+                        id={`line-row-${r.line}`}
+                        className={`row row--${r.status}`}
+                        tabIndex={-1}
+                      >
                         <td className="num">{r.line}</td>
                         <td className="original">
                           <pre>{r.original || '·'}</pre>
@@ -620,13 +692,13 @@ export default function App() {
                   <summary>
                     OK lines ({okOnlyRows.length}) — <span className="hint">hidden from main table for faster scanning</span>
                   </summary>
-                  <table className="grid grid--nested">
+                  <table className="grid grid--nested" aria-label="OK lines only">
                     <thead>
                       <tr>
-                        <th>#</th>
-                        <th>Original</th>
-                        <th>Status</th>
-                        <th>Notes</th>
+                        <th scope="col">#</th>
+                        <th scope="col">Original</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Notes</th>
                       </tr>
                     </thead>
                     <tbody>
