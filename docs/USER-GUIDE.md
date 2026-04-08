@@ -59,6 +59,7 @@ Open **First time here? Quick start** in the header for a short onboarding check
 
 ## Tips for long drafts
 
+- The **heuristic** layer only recognizes **English** pronouns (`I`, `she`, `they`, …). Quoted-dialogue stripping still works for **„German-style“** quote marks around any text; use **Ollama** for nuanced non-English POV checks.
 - Very long works are reviewed in **sections** (see Overview for section count). If timeouts occur, lower `OLLAMA_CHUNK_LINES` or use a faster model.
 - If JSON errors appear often, try a more instruction-following model or reduce chunk size.
 
