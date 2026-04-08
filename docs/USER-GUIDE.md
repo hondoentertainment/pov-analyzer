@@ -16,7 +16,7 @@ Inference runs on your computer through **Ollama** (when available). If Ollama i
 3. **Paste** text or **upload** `.txt`, `.md`, or `.docx`.
 4. Choose **Desired POV** from the dropdown.
 5. Optionally add **Custom POV / house rules** (e.g. “single close third on Dana only”, “present tense”).
-6. Optional: **Heuristic pass: ignore dialogue** — skips pronouns inside straight, curly, or **« guillemet »** quoted spans in the **heuristic** layer only (when Ollama fails or is offline).
+6. Optional: **Heuristic pass: ignore dialogue** — skips pronouns inside straight, curly, **« guillemet »**, or **German „low“ / “high”** quoted spans in the **heuristic** layer only (when Ollama fails or is offline).
 7. Click **Run line-by-line review**. Long works show **section progress**; use **Cancel** or **Esc** to stop an in-flight run.
 
 Draft text, POV, guidelines, and some toggles are saved in **local storage** automatically. Use **Clear saved draft** to reset.

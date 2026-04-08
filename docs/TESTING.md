@@ -17,7 +17,7 @@ npx playwright install chromium   # once per machine
 npm run test:e2e
 ```
 
-- Config: `playwright.config.ts`, tests in `e2e/`.
+- Config: `playwright.config.ts`, tests in `e2e/` (including **`stream-mock.spec.ts`**, which mocks **`/api/analyze/stream`** so CI does not need Ollama).
 - Starts the production server (`SERVE_STATIC=1`) automatically unless `CI` reuse is disabled.
 
 ### Optional smoke script (running server)

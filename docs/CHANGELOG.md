@@ -7,31 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-04-04
+
 ### Added
 
 - **`src/sseParse.ts`** + **`src/sseParse.test.ts`**: shared SSE frame folding (used by the UI stream reader).
 - **`scripts/verify-sse.mjs`** and **`.github/workflows/ollama-integration.yml`** (manual + weekly) for Ollama + sync analyze + stream contract checks.
+- Playwright **`e2e/stream-mock.spec.ts`**: mocked **`/api/analyze/stream`** for CI without a live model.
 - Optional **`OLLAMA_JSON_OBJECT`** for OpenAI-style JSON object responses from Ollama chat completions.
 - **Export “Suggested rewrites”** (Markdown pairs) and **Next flagged row** / **Alt+N** navigation; review **elapsed seconds** during streaming.
 - **Onboarding** details in the header; table **caption**, **`scope="col"`**, focus ring on rows for keyboard jumps.
-- Heuristic dialogue stripping: **guillemets** (`« »`); safer **curly-quote** span matching.
-- **`vercel.json`** and **[VERCEL-STATIC.md](./VERCEL-STATIC.md)** for static-only SPA deploy notes.
+- Heuristic dialogue stripping: **guillemets** (`« »`), **German „…“** low-high quotes, safer **curly-quote** span matching.
+- Header hint for **section size** (**`OLLAMA_CHUNK_LINES`**) when health returns **`ollama.chunkLines`**.
+- **`vercel.json`**: **`framework`**, **`buildCommand`**, **`outputDirectory`**, SPA rewrites; **[VERCEL-STATIC.md](./VERCEL-STATIC.md)** first-deploy checklist.
 - **`scripts/smoke-api.mjs`** and **`npm run smoke`** (optional **`RUN_OLLAMA_TESTS=1`**, **`SMOKE_BASE_URL`**).
 - **`SERVER_LOG_SILENT=1`** in `server/logger.mjs` to quiet logs in tests.
+- **[REVERSE-PROXY.md](./REVERSE-PROXY.md)**: optional edge **authentication** (OAuth2 Proxy, Authelia, etc.).
 
 ### Changed
 
+- **Vite** raised to **^6.4.2** (addresses prior **npm audit** advisories on the dev server).
 - Multer errors (**`LIMIT_UNEXPECTED_FILE`**, other limits) return **400** JSON from upload handler.
 - **CI:** non-blocking **`npm audit`** step on **`moderate`** and above.
 
 ### Documentation
 
-- [DEPLOYMENT.md](./DEPLOYMENT.md) reference topologies; [OPERATIONS.md](./OPERATIONS.md) partial stream / cancel incidents; [ENVIRONMENT.md](./ENVIRONMENT.md), [USER-GUIDE.md](./USER-GUIDE.md), [docs/README.md](./README.md), [TESTING.md](./TESTING.md).
-- Earlier updates: [ARCHITECTURE.md](./ARCHITECTURE.md), agent briefs, [`.agents/manifest.json`](../.agents/manifest.json), Cursor rules, root [README.md](../README.md).
+- [DEPLOYMENT.md](./DEPLOYMENT.md) reference topologies; [OPERATIONS.md](./OPERATIONS.md) partial stream / cancel incidents; [ENVIRONMENT.md](./ENVIRONMENT.md), [USER-GUIDE.md](./USER-GUIDE.md), [docs/README.md](./README.md), [TESTING.md](./TESTING.md), [DEVELOPMENT.md](./DEVELOPMENT.md) (CI, releases), [ROADMAP.md](./ROADMAP.md).
+- [ARCHITECTURE.md](./ARCHITECTURE.md), agent briefs, [`.agents/manifest.json`](../.agents/manifest.json), Cursor rules, root [README.md](../README.md).
 
 ### Repository hygiene
 
-- **`.gitignore`**: `*.tsbuildinfo`.
+- **`.gitignore`**: `*.tsbuildinfo`; stop tracking **`tsconfig.tsbuildinfo`** in git.
 
 ## [0.3.0] — 2026-04-03
 

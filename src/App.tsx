@@ -86,6 +86,7 @@ export default function App() {
   const [ollamaUp, setOllamaUp] = useState<boolean | null>(null);
   const [ollamaInfo, setOllamaInfo] = useState<{ model: string; baseUrl: string } | null>(null);
   const [limits, setLimits] = useState<{ maxLines: number; maxChars: number } | null>(null);
+  const [ollamaChunkLines, setOllamaChunkLines] = useState<number | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [lineFilter, setLineFilter] = useState<LineFilter>(() => parseLineFilter(init.lineFilter));
   const [okSectionOpen, setOkSectionOpen] = useState(false);
@@ -128,10 +129,16 @@ export default function App() {
         if (d.limits?.maxLines != null && d.limits?.maxChars != null) {
           setLimits({ maxLines: d.limits.maxLines, maxChars: d.limits.maxChars });
         }
+        if (typeof d.ollama?.chunkLines === 'number') {
+          setOllamaChunkLines(d.ollama.chunkLines);
+        } else {
+          setOllamaChunkLines(null);
+        }
       })
       .catch(() => {
         setOllamaUp(false);
         setOllamaInfo(null);
+        setOllamaChunkLines(null);
       });
   }, []);
 
@@ -417,6 +424,13 @@ export default function App() {
           <p className="limits-hint">
             Server limits: up to <strong>{limits.maxLines.toLocaleString()}</strong> lines /{' '}
             <strong>{limits.maxChars.toLocaleString()}</strong> characters (large docs are reviewed in chunks).
+            {ollamaChunkLines != null && (
+              <>
+                {' '}
+                Section size ≈ <strong>{ollamaChunkLines}</strong> lines per Ollama request (see{' '}
+                <code>OLLAMA_CHUNK_LINES</code>).
+              </>
+            )}
           </p>
         )}
         <p className="kbd-hint">

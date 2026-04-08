@@ -24,7 +24,7 @@ npm run dev
 | `npm run build` | `tsc -b` + `vite build` → `dist/` |
 | `npm start` | API + static UI from `dist/` (`SERVE_STATIC=1`; run `npm run build` first) |
 | `npm run preview` | Preview Vite static build only (no Express API) |
-| `npm test` | Vitest once (`server/heuristic.test.mjs`) |
+| `npm test` | Vitest (`server/*.test.mjs`, `src/**/*.test.ts`) |
 | `npm run test:watch` | Vitest watch mode |
 | `npm run test:e2e` | Playwright (`e2e/`, starts `npm run build` + static server) |
 
@@ -46,12 +46,23 @@ See **[TESTING.md](./TESTING.md)** for full detail.
 `.github/workflows/ci.yml` runs on `main` / `master` pushes and PRs:
 
 1. `npm ci`
-2. `npm test`
-3. `npm run build`
+2. Non-blocking `npm audit --audit-level=moderate`
+3. `npm test`
+4. `npm run build`
+5. Playwright **`npm run test:e2e`** (includes a **mocked SSE** review test)
+
+**Ollama integration** (manual or weekly): **Actions → Ollama integration** — full stack + **`scripts/verify-sse.mjs`**.
+
+## Releases (maintainers)
+
+1. Bump **`package.json`** `version` and move **`docs/CHANGELOG.md`** `[Unreleased]` into a dated section.
+2. Commit; tag: `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin vX.Y.Z`.
+3. After push, confirm **CI** is green; optionally run **Ollama integration** once before announcing.
+4. Do not commit **`*.tsbuildinfo`** (ignored); remove from git if it was ever tracked: `git rm --cached tsconfig.tsbuildinfo`.
 
 ## Adding API fields
 
-1. Update `server/index.mjs` (and `editor-llm.mjs` if response shape changes).
+1. Update `server/app.mjs` / handlers (and `editor-llm.mjs` if response shape changes).
 2. Update `docs/API.md` and TypeScript types / parsing in `src/App.tsx`.
 3. If user-visible, update `docs/USER-GUIDE.md`.
 

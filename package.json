@@ -1,7 +1,7 @@
 {
   "name": "pov-analyzer",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k \"node server/index.mjs\" \"vite\"",
@@ -38,7 +38,7 @@
     "cross-env": "^7.0.3",
     "supertest": "^7.0.0",
     "typescript": "~5.6.3",
-    "vite": "^6.0.3",
+    "vite": "^6.4.2",
     "vitest": "^3.0.5"
   }
 }

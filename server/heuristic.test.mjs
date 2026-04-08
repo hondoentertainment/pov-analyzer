@@ -87,4 +87,12 @@ describe('heuristicAnalyze golden cases', () => {
     const plain = heuristicAnalyze(lines, 'third_limited');
     expect(plain[0].status).toBe('issue');
   });
+
+  it('ignoreDialogue skips English pronouns inside German-style low-high quotes', () => {
+    const lines = splitLines('She said \u201eI am leaving.\u201c now.');
+    const withOpt = heuristicAnalyze(lines, 'third_limited', { ignoreDialogue: true });
+    expect(withOpt[0].status).toBe('ok');
+    const plain = heuristicAnalyze(lines, 'third_limited');
+    expect(plain[0].status).toBe('issue');
+  });
 });

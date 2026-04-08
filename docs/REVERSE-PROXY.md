@@ -54,3 +54,12 @@ Set the same **`TRUST_PROXY=1`** and **`ALLOWED_ORIGINS=https://pov.example.com`
 - **Split:** Proxy only **`/api`** to Node and serve **`dist/`** from nginx, a CDN, or another host. The SPA must be built with **`VITE_API_BASE_URL`** pointing at the API’s public origin.
 
 For deployment modes, build flags, and CORS notes, see **[DEPLOYMENT.md](./DEPLOYMENT.md)**.
+
+## Authentication (optional)
+
+This app has **no built-in users or sessions**. To gate access:
+
+- Put **Authelia**, **OAuth2 Proxy**, **Vouch**, or your IdP’s **forward-auth** in front of the reverse proxy so only authenticated clients reach **`127.0.0.1:8787`**.
+- The Node app still sees proxied requests; keep **`TRUST_PROXY=1`** and set **`ALLOWED_ORIGINS`** to the HTTPS URL users actually open.
+
+POV Analyzer does not read `Authorization` headers today; identity is enforced entirely at the edge.

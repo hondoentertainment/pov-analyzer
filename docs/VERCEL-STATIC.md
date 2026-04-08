@@ -22,3 +22,12 @@ Vercel hosts **static files** from your build output. It does **not** run this p
 | Build | `npm run build` |
 | Output | `dist` |
 | Env (build) | `VITE_API_BASE_URL` = your API origin (no trailing slash) |
+
+Root **`vercel.json`** sets **`framework`**, **`buildCommand`**, **`outputDirectory`**, and SPA **rewrites** so previews match production without extra dashboard clicks.
+
+## First deploy checklist
+
+1. Create a Vercel project from the Git repo (framework **Vite** is auto-detected; config file fills the rest).
+2. Add **`VITE_API_BASE_URL`** under **Environment Variables** for **Production** and **Preview**.
+3. Trigger a deploy; open the preview URL and confirm **`/api/health`** requests go to the API host (browser devtools → Network).
+4. On the API server, set **`ALLOWED_ORIGINS`** to include each Vercel hostname you use (preview URLs change unless you use a stable domain).
