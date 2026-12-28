@@ -7,7 +7,7 @@ You give it prose and a **target point of view** (POV). It returns:
 - A short **overview** of how well the draft matches that POV.
 - A **line-by-line table**: original line, status (`ok` / `issue` / `suggestion`), notes, and sometimes a **suggested rewrite** for that line only.
 
-Inference runs on your computer through **Ollama** (when available). If Ollama is down or errors, you still get a **heuristic** pass based on pronouns and simple patterns (less nuanced).
+Inference runs on your computer through **Ollama** (when available). If Ollama is down or errors, you still get a **heuristic** pass based on pronouns and simple patterns (less nuanced). If there is no server at all, the page runs that same pass itself and says **Browser mode**.
 
 ## Getting a review
 
@@ -16,7 +16,7 @@ Inference runs on your computer through **Ollama** (when available). If Ollama i
 3. **Paste** text or **upload** `.txt`, `.md`, or `.docx`.
 4. Choose **Desired POV** from the dropdown.
 5. Optionally add **Custom POV / house rules** (e.g. “single close third on Dana only”, “present tense”).
-6. Optional: **Heuristic pass: ignore dialogue** — skips pronouns inside straight, curly, **« guillemet »**, or **German „low“ / “high”** quoted spans in the **heuristic** layer only (when Ollama fails or is offline).
+6. **Built-in rules: ignore words inside quoted dialogue** (on by default) — skips words inside straight, curly, **« guillemet »**, or **German „low“ / “high”** quoted spans in the **heuristic** layer only (when Ollama fails or is offline).
 7. Click **Run line-by-line review**. Long works show **section progress**; use **Cancel** or **Esc** to stop an in-flight run.
 
 Draft text, POV, guidelines, and some toggles are saved in **local storage** automatically. Use **Clear saved draft** to reset.

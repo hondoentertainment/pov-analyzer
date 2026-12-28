@@ -2,6 +2,8 @@
 
 Local web app for **line-by-line point-of-view review** of prose. Paste text or upload `.txt` / `.md` / `.docx`. The UI talks to a small **Express** API, which calls **Ollama** on your machine (OpenAI-compatible `/v1/chat/completions`). No cloud LLM is used unless you change the stack.
 
+Without a server it still works: the page runs built-in rules in the browser, for pronoun slips, inner thoughts and head-hopping. That makes a static deploy useful on its own ([docs/VERCEL-STATIC.md](./docs/VERCEL-STATIC.md)).
+
 ## Quick start
 
 1. Install and start [Ollama](https://ollama.com), then pull a model (example):
@@ -66,7 +68,7 @@ Create a `.env` file in the project root (see [`.env.example`](./.env.example)).
 
 - **Ollama** full review with **chunking**, **JSON repair**, and **Zod** validation of returned rows; stricter prompt rules for valid JSON.
 - **Streaming analyze** (`/api/analyze/stream`) with **section progress**, **Cancel**, and **Esc**; SPA uses streaming by default.
-- **Custom POV / house rules**; optional **ignore dialogue** for the **heuristic** pass (straight `"` / `'` quotes).
+- **Custom POV / house rules**; optional **ignore dialogue** for the **heuristic** pass (on by default).
 - **Heuristic fallback** if Ollama errors (with **`llmError`** in the UI).
 - **localStorage** draft + **clear**; **exports** full or **visible-rows-only**; **keyboard shortcuts** (see [USER-GUIDE](./docs/USER-GUIDE.md)).
 - **Filter** lines and **collapsible OK** block; **Docker Compose** + optional **Electron** shell under `packaging/electron/`.
@@ -79,7 +81,7 @@ See **[docs/PACKAGING.md](./docs/PACKAGING.md)** for Tauri, Electron, and Docker
 ## Tests
 
 - **Vitest:** `server/heuristic.test.mjs` (rules) and `server/app.test.mjs` (HTTP API via supertest; no live Ollama required).
-- **Playwright:** `npm run test:e2e` (shell + health JSON).
+- **Playwright:** `npm run test:e2e` (shell, health JSON, mocked stream, browser mode).
 - **Manual smoke:** with the server running, `npm run smoke` checks `/api/health`. Set **`RUN_OLLAMA_TESTS=1`** to also POST `/api/analyze` (requires Ollama). See [docs/OPERATIONS.md](./docs/OPERATIONS.md).
 
 ## CI

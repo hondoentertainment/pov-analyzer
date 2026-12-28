@@ -7,6 +7,7 @@ import {
   type LineRow,
 } from './reviewExport';
 import { apiUrl } from './apiBase';
+import { readDraft, reviewInBrowser, SAMPLE_TEXT } from './browserReview';
 import { foldSseChunk } from './sseParse';
 import './App.css';
 
@@ -71,7 +72,7 @@ export default function App() {
     typeof init.povGuidelines === 'string' ? init.povGuidelines : ''
   );
   const [ignoreDialogueHeuristic, setIgnoreDialogueHeuristic] = useState(
-    () => init.ignoreDialogueHeuristic === true
+    () => init.ignoreDialogueHeuristic !== false
   );
   const [exportVisibleOnly, setExportVisibleOnly] = useState(() => init.exportVisibleOnly === true);
   const [loading, setLoading] = useState(false);
@@ -83,6 +84,8 @@ export default function App() {
   const [chunkCount, setChunkCount] = useState<number | null>(null);
   const [progress, setProgress] = useState<{ chunk: number; total: number } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /** False when no API answers, as on a static host. Reviews then run in the page. */
+  const [apiUp, setApiUp] = useState<boolean | null>(null);
   const [ollamaUp, setOllamaUp] = useState<boolean | null>(null);
   const [ollamaInfo, setOllamaInfo] = useState<{ model: string; baseUrl: string } | null>(null);
   const [limits, setLimits] = useState<{ maxLines: number; maxChars: number } | null>(null);
@@ -120,6 +123,7 @@ export default function App() {
         return r.json();
       })
       .then((d) => {
+        setApiUp(true);
         setOllamaUp(Boolean(d.ollama?.up));
         if (d.ollama?.model && d.ollama?.baseUrl) {
           setOllamaInfo({ model: d.ollama.model, baseUrl: d.ollama.baseUrl });
@@ -136,6 +140,7 @@ export default function App() {
         }
       })
       .catch(() => {
+        setApiUp(false);
         setOllamaUp(false);
         setOllamaInfo(null);
         setOllamaChunkLines(null);
@@ -169,7 +174,7 @@ export default function App() {
     setText('');
     setDesiredPov('third_limited');
     setPovGuidelines('');
-    setIgnoreDialogueHeuristic(false);
+    setIgnoreDialogueHeuristic(true);
     setLineFilter('flagged');
     setExportVisibleOnly(false);
     setRows(null);
@@ -186,26 +191,16 @@ export default function App() {
     e.target.value = '';
     if (!file) return;
     setError(null);
-    const fd = new FormData();
-    fd.append('file', file);
     try {
-      const res = await fetch(apiUrl('/api/upload'), { method: 'POST', body: fd });
-      let data: { error?: string; text?: string; filename?: string } = {};
-      try {
-        data = await res.json();
-      } catch {
-        throw new Error(`Upload failed (HTTP ${res.status})`);
-      }
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
-      setText(data.text ?? '');
-      setFileName(data.filename ?? file.name);
+      setText(await readDraft(file));
+      setFileName(file.name);
       setRows(null);
       setSummary(null);
       setMode(null);
       setLlmError(null);
       setChunkCount(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(err instanceof Error ? err.message : 'The file could not be read.');
     }
   }, []);
 
@@ -234,12 +229,24 @@ export default function App() {
     abortRef.current = ac;
 
     try {
+      const inBrowser = () => {
+        setApiUp(false);
+        applyComplete(reviewInBrowser(text, desiredPov, ignoreDialogueHeuristic));
+      };
+      if (apiUp === false) return inBrowser();
+
       const res = await fetch(apiUrl('/api/analyze/stream'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, desiredPov, povGuidelines, ignoreDialogueHeuristic }),
         signal: ac.signal,
+      }).catch((e: unknown) => {
+        if (ac.signal.aborted) throw e;
+        return null;
       });
+
+      // A static host answers with a page or a plain error, and never with the API's own formats.
+      if (!res || !/event-stream|json/.test(res.headers.get('Content-Type') ?? '')) return inBrowser();
 
       if (!res.ok) {
         let msg = `HTTP ${res.status}`;
@@ -295,7 +302,7 @@ export default function App() {
       setReviewStartedAt(null);
       setElapsedSec(0);
     }
-  }, [text, desiredPov, povGuidelines, ignoreDialogueHeuristic, applyComplete]);
+  }, [text, desiredPov, povGuidelines, ignoreDialogueHeuristic, applyComplete, apiUp]);
 
   const issueCount = rows?.filter((r) => r.status === 'issue').length ?? 0;
   const suggestCount = rows?.filter((r) => r.status === 'suggestion').length ?? 0;
@@ -409,10 +416,24 @@ export default function App() {
         <h1 className="title">POV Analyzer</h1>
         <p className="tagline">
           Paste prose or upload a <strong>.txt</strong>, <strong>.md</strong>, or <strong>.docx</strong> file for a
-          line-by-line check against your target point of view. Text is processed on your machine via{' '}
-          <strong>Ollama</strong>—nothing is sent to a cloud LLM by this app.
+          line-by-line check against your target point of view.{' '}
+          {apiUp === false ? (
+            <>Your text stays in this browser tab.</>
+          ) : (
+            <>
+              Text is processed on your machine via <strong>Ollama</strong>—nothing is sent to a cloud LLM by this app.
+            </>
+          )}
         </p>
-        {ollamaUp === false && (
+        {apiUp === false && (
+          <p className="banner">
+            <strong>Browser mode.</strong> No review server is connected, so this page checks each line with built-in rules:
+            pronoun slips, inner thoughts and head-hopping. House rules and suggested rewrites need the full version, which
+            runs on your computer with Ollama. The{' '}
+            <a href="https://github.com/hondoentertainment/pov-analyzer#quick-start">README</a> shows how.
+          </p>
+        )}
+        {apiUp && ollamaUp === false && (
           <p className="banner">
             <strong>Ollama</strong> is not reachable at{' '}
             <code>{ollamaInfo?.baseUrl ?? 'http://127.0.0.1:11434'}</code>. Start the Ollama app, run{' '}
@@ -442,7 +463,8 @@ export default function App() {
           <summary>First time here? Quick start</summary>
           <ol className="onboarding-list">
             <li>
-              Start <strong>Ollama</strong> and run <code>ollama pull &lt;model&gt;</code> (see banner if the API cannot reach it).
+              Optional: start <strong>Ollama</strong> and run <code>ollama pull &lt;model&gt;</code> for full reviews with rewrites.
+              Without it, built-in rules do the check.
             </li>
             <li>Paste or upload prose, pick <strong>Desired POV</strong>, then <strong>Run line-by-line review</strong>.</li>
             <li>
@@ -498,7 +520,7 @@ export default function App() {
               onChange={(e) => setIgnoreDialogueHeuristic(e.target.checked)}
             />
             <span>
-              Heuristic pass: ignore pronouns inside dialogue marked with straight, curly, or <strong>« guillemet</strong> quotes.
+              Built-in rules: ignore words inside quoted dialogue (straight, curly, or <strong>« guillemet »</strong> quotes).
               Full Ollama review is unchanged.
             </span>
           </label>
@@ -526,6 +548,11 @@ export default function App() {
           />
 
           <div className="run-row">
+            {!text.trim() && (
+              <button type="button" className="btn-secondary" onClick={() => setText(SAMPLE_TEXT)}>
+                Try a sample
+              </button>
+            )}
             <button type="button" className="primary" onClick={() => void analyze()} disabled={loading || !text.trim()}>
               {loading ? 'Reviewing…' : 'Run line-by-line review'}
             </button>
@@ -575,7 +602,13 @@ export default function App() {
                 <p className="mode">
                   Mode:{' '}
                   <strong>
-                    {mode === 'ollama' ? 'full review (Ollama)' : mode === 'heuristic' ? 'heuristic only' : 'full review'}
+                    {mode === 'ollama'
+                      ? 'full review (Ollama)'
+                      : mode === 'heuristic'
+                        ? 'heuristic only'
+                        : mode === 'browser'
+                          ? 'built-in rules, in your browser'
+                          : 'full review'}
                   </strong>
                   {chunkCount != null && chunkCount > 0 && (
                     <>
@@ -743,8 +776,10 @@ export default function App() {
 
       <footer className="footer">
         <p>
-          <strong>Privacy:</strong> Uploaded files and pasted text are sent only to this local API and Ollama on your
-          machine. Use a firewall-isolated or air-gapped setup for highly sensitive manuscripts if needed.
+          <strong>Privacy:</strong>{' '}
+          {apiUp === false
+            ? 'Files and pasted text are read and checked in this tab, and are not sent anywhere. The draft is saved in this browser until you clear it.'
+            : 'Pasted text is sent only to this local API and Ollama on your machine. Files are read in the browser. Use a firewall-isolated or air-gapped setup for highly sensitive manuscripts if needed.'}
         </p>
         <p className="footer-packaging">
           <strong>Distribution:</strong> Use <code>docker-compose.yml</code> (API + UI + Ollama), optional{' '}

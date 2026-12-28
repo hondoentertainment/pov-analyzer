@@ -576,3 +576,42 @@
     color: #fff;
   }
 }
+
+.banner a {
+  color: var(--accent);
+}
+
+/* On a phone, four columns leave a few letters per line, so each row becomes a card. */
+@media (max-width: 640px) {
+  .grid thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .grid tr {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .grid td {
+    border: 0;
+    padding: 0.15rem 0.3rem;
+  }
+
+  .grid .num {
+    grid-row: 1 / span 3;
+  }
+
+  .grid .empty-filter {
+    grid-column: 1 / -1;
+  }
+
+  .grid .original pre {
+    max-width: none;
+  }
+}

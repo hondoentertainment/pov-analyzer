@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { splitLines, heuristicAnalyze, stripQuotedForHeuristic } from './heuristic.mjs';
+import { splitLines, heuristicAnalyze, heuristicSummary, stripQuotedForHeuristic } from './heuristic.mjs';
 
 describe('splitLines', () => {
   it('normalizes CRLF and CR', () => {
@@ -94,5 +94,43 @@ describe('heuristicAnalyze golden cases', () => {
     expect(withOpt[0].status).toBe('ok');
     const plain = heuristicAnalyze(lines, 'third_limited');
     expect(plain[0].status).toBe('issue');
+  });
+
+  it('first person: lines about other people are fine once there is a narrator', () => {
+    const r = heuristicAnalyze(['I waited.', 'She walked in alone.'], 'first');
+    expect(r.map((x) => x.status)).toEqual(['ok', 'ok']);
+  });
+
+  it('first person: another person\u2019s inner state is a suggestion', () => {
+    const r = heuristicAnalyze(['I waited.', 'Dana secretly hoped it would rain.'], 'first');
+    expect(r[1].status).toBe('suggestion');
+    expect(r[1].notes).toMatch(/Dana hoped/);
+  });
+
+  it('third limited: flags a second character\u2019s thoughts, not the first\u2019s', () => {
+    const r = heuristicAnalyze(['Mara knew the way.', 'She felt cold.', 'Theo wondered why.', 'Nobody knew.', 'Mara hoped.'], 'third_limited');
+    expect(r.map((x) => x.status)).toEqual(['ok', 'ok', 'suggestion', 'ok', 'ok']);
+    expect(r[2].notes).toMatch(/Theo.*Mara/);
+  });
+
+  it('omniscient allows many minds', () => {
+    const r = heuristicAnalyze(['Mara knew the way.', 'Theo wondered why.'], 'third_omniscient');
+    expect(r.every((x) => x.status === 'ok')).toBe(true);
+  });
+
+  it('notes name the words that were found', () => {
+    expect(heuristicAnalyze(['My hands shook and I ran.'], 'third_limited')[0].notes).toMatch(/\u201cmy\u201d, \u201cI\u201d/);
+  });
+
+  it('ignoreDialogue does not mistake apostrophes for quotes', () => {
+    const r = heuristicAnalyze(["She didn't see that I wasn't there."], 'third_limited', { ignoreDialogue: true });
+    expect(r[0].status).toBe('issue');
+    const q = heuristicAnalyze(["She said, 'I can't stay.'", '\u2018I can\u2019t stay,\u2019 she said.'], 'third_limited', { ignoreDialogue: true });
+    expect(q.map((x) => x.status)).toEqual(['ok', 'ok']);
+  });
+
+  it('summary counts written lines only', () => {
+    const r = heuristicAnalyze(['I ran.', '', 'He ran.'], 'third_limited');
+    expect(heuristicSummary(r)).toMatch(/Checked 2 lines: 1 likely issue and 0 worth a look/);
   });
 });
