@@ -11,6 +11,7 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: 'http://127.0.0.1:8787',
     trace: 'on-first-retry',
+    launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined },
   },
   webServer: {
     command: 'npm run build && cross-env SERVE_STATIC=1 node server/index.mjs',

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Browser mode:** when no API answers, as on a static host, reviews run in the page with the same rules the API falls back to. The page says so and sends nothing. Result `mode` is `browser`.
+- **Try a sample** button, shown while the text box is empty.
+- Rules: possible **head-hops** in limited third, another person's inner state in first person, direct address in third person, and more interior verbs for objective third. Notes name the words they found.
+- Playwright coverage for browser mode, `.docx` reading and a phone-sized screen.
+
+### Changed
+
+- Files are read in the browser instead of being uploaded. `POST /api/upload` is unchanged for other clients.
+- First person: lines about other people are flagged only when the text has no narrator at all.
+- The built-in rules ignore quoted dialogue by default. Saved drafts keep their own setting.
+- **Zod 4** and **Vitest 5**, which clear the remaining npm advisories.
+- CI uses Node 22 and Playwright 1.66, since older Playwright cannot install a browser on the current GitHub image.
+
+### Fixed
+
+- Straight single quotes: apostrophes such as `didn't` no longer hide the words between them.
+
 ## [0.4.0] — 2026-04-04
 
 ### Added

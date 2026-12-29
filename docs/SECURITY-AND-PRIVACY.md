@@ -4,13 +4,14 @@
 
 - **Manuscript text** is sent from the browser to **your local Express server** (`localhost` / LAN, depending on how you bind).
 - The server forwards prompts to **Ollama** at `OLLAMA_BASE_URL` (default: same machine).
+- **Browser mode** (no API reachable): text is checked in the tab and not sent anywhere.
 - With stock configuration, **no cloud LLM** receives your text.
 
 ## What you should still assume
 
 - **Process memory:** Plain text exists in Node and Ollama process memory during a request.
 - **Logs:** Avoid logging full `text` or API bodies in production patches; current code logs errors, not full prompts.
-- **Uploaded files:** Stored in memory only (Multer `memoryStorage`); not written to disk by default.
+- **Files:** The page reads them in the browser. Files sent to `/api/upload` by other clients are stored in memory only (Multer `memoryStorage`); not written to disk by default.
 
 ## Network exposure
 
