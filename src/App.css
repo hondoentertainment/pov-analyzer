@@ -615,3 +615,103 @@
     max-width: none;
   }
 }
+
+.scene-map {
+  margin: 1.5rem 0;
+}
+
+.scene-map ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.scene-map li {
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.scene-map h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.scene-map h3 span,
+.scene-key {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.scene-map p {
+  margin: 0.5rem 0 0;
+  font-size: 0.92rem;
+}
+
+.scene-map .scene-key {
+  margin: 0 0 0.75rem;
+}
+
+.scene-strip {
+  display: flex;
+  gap: 1px;
+  height: 22px;
+}
+
+.scene-strip i {
+  flex: 1 1 0;
+  min-width: 1px;
+  background: var(--border);
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-left: 0.6rem;
+  background: var(--border);
+}
+
+.scene-strip .swatch--first,
+.swatch--first {
+  background: #d97706;
+}
+
+.scene-strip .swatch--second,
+.swatch--second {
+  background: #a855f7;
+}
+
+.scene-strip .swatch--third,
+.swatch--third {
+  background: #0d9488;
+}
+
+.scene-strip .flag {
+  border-bottom: 7px solid var(--text);
+}
+
+.swatch--flag {
+  height: 0.3rem;
+  background: var(--text);
+}
+
+.scene-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.line-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.line-editor {
+  margin-top: 0.5rem;
+}
+
+.line-editor .textarea {
+  min-height: 4.5rem;
+  margin-bottom: 0.5rem;
+}

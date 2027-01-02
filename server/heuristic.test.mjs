@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { splitLines, heuristicAnalyze, heuristicSummary, stripQuotedForHeuristic } from './heuristic.mjs';
+import { mapScenes, splitScenes, splitLines, heuristicAnalyze, heuristicSummary, stripQuotedForHeuristic } from './heuristic.mjs';
 
 describe('splitLines', () => {
   it('normalizes CRLF and CR', () => {
@@ -132,5 +132,30 @@ describe('heuristicAnalyze golden cases', () => {
   it('summary counts written lines only', () => {
     const r = heuristicAnalyze(['I ran.', '', 'He ran.'], 'third_limited');
     expect(heuristicSummary(r)).toMatch(/Checked 2 lines: 1 likely issue and 0 worth a look/);
+  });
+
+  it('limited third may change viewpoint at a scene break', () => {
+    const text = ['Mara knew the way.', '', '***', '', 'Theo wondered why.', 'Mara hoped he would ask.'];
+    expect(heuristicAnalyze(text, 'third_limited').map((r) => r.status)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok', 'suggestion']);
+  });
+});
+
+describe('scenes', () => {
+  it('splits on common breaks and not on prose', () => {
+    const lines = ['a', '* * *', 'b', '', 'c', '---', '# Two', 'd', 'Chapter Three: Home', 'e', 'Part of me left.', 'I'];
+    expect(splitScenes(lines)).toEqual([[0], [2, 4], [7], [9, 10, 11]]);
+  });
+
+  it('reports person, tense and minds, leaving out dialogue', () => {
+    const [one, two] = mapScenes([
+      'Mara knew the room. She sat down.',
+      '"I am here and I know you," he said.',
+      'My coat was wet.',
+      '***',
+      'I open the door. I am late and she is gone.',
+    ]);
+    expect(one).toMatchObject({ start: 1, end: 3, person: 'third', tense: 'past', minds: [{ name: 'Mara', count: 1 }] });
+    expect(one.lines.map((l) => l.person)).toEqual(['third', 'third', 'first']);
+    expect(two).toMatchObject({ start: 5, person: 'first', tense: null });
   });
 });

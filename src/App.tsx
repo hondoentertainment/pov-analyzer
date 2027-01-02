@@ -7,7 +7,9 @@ import {
   type LineRow,
 } from './reviewExport';
 import { apiUrl } from './apiBase';
-import { readDraft, reviewInBrowser, SAMPLE_TEXT } from './browserReview';
+import { readDraft, replaceLine, reviewInBrowser, SAMPLE_TEXT } from './browserReview';
+import { LineEditor } from './LineEditor';
+import { SceneMap } from './SceneMap';
 import { foldSseChunk } from './sseParse';
 import './App.css';
 
@@ -358,6 +360,40 @@ export default function App() {
     );
   }, [exportRows, exportVisibleOnly]);
 
+  const showLine = useCallback((line: number) => {
+    setLineFilter('all');
+    jumpAnchorRef.current = line;
+    window.setTimeout(() => {
+      const el = document.getElementById(`line-row-${line}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus({ preventScroll: true });
+    }, 0);
+  }, []);
+
+  /** Rules are instant, so they run again on the whole draft. A model review is slow, so only this row changes. */
+  const saveLine = useCallback(
+    (line: number, value: string) => {
+      const next = replaceLine(text, line, value);
+      setText(next);
+      if (mode !== 'ollama') {
+        applyComplete({ ...reviewInBrowser(next, desiredPov, ignoreDialogueHeuristic), mode });
+        return;
+      }
+      setRows(
+        (current) =>
+          current?.map((r) =>
+            r.line === line
+              ? { ...r, original: value, status: 'ok', notes: 'You changed this line. Run the review again to check it.', suggested: null }
+              : r
+          ) ?? null
+      );
+    },
+    [text, mode, desiredPov, ignoreDialogueHeuristic, applyComplete]
+  );
+
+  /** Editing the draft by hand moves lines, and the table would then point at the wrong ones. */
+  const stale = useMemo(() => Boolean(rows) && rows?.map((r) => r.original).join('\n') !== text.replace(/\r\n?/g, '\n'), [rows, text]);
+
   const jumpToNextFlagged = useCallback(() => {
     const flagged = filteredMain.filter((r) => r.status === 'issue' || r.status === 'suggestion');
     if (!flagged.length) return;
@@ -632,6 +668,12 @@ export default function App() {
             </div>
           )}
 
+          {stale && (
+            <p className="banner" role="status">
+              The draft has changed since this review. Run it again to update the map and to edit lines here.
+            </p>
+          )}
+          {rows && rows.length > 0 && <SceneMap rows={rows} onPick={showLine} />}
           {rows && rows.length > 0 && (
             <div className="table-wrap">
               <div className="table-toolbar">
@@ -657,6 +699,13 @@ export default function App() {
                     ))}
                   </div>
                   <div className="export-inline">
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => downloadText('draft.txt', text, 'text/plain;charset=utf-8')}
+                    >
+                      Save draft
+                    </button>
                     <button type="button" className="btn-secondary" onClick={exportMd}>
                       Export Markdown
                     </button>
@@ -723,6 +772,7 @@ export default function App() {
                               <pre>{r.suggested}</pre>
                             </div>
                           )}
+                          {!stale && !loading && r.original.trim() && <LineEditor row={r} onSave={saveLine} />}
                         </td>
                       </tr>
                     ))
