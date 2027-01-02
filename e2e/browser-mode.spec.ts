@@ -24,6 +24,29 @@ test('without an API, the sample is reviewed in the page and nothing is sent', a
   expect(sent).toEqual([]);
 });
 
+test('the scene map leads to a line, and fixing it there clears it', async ({ page }) => {
+  await staticHost(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try a sample' }).click();
+  await page.getByRole('button', { name: /Run line-by-line review/i }).click();
+  const map = page.getByRole('region', { name: 'Scene map' });
+  await expect(map.getByRole('listitem')).toHaveCount(2);
+  await expect(map).toContainText('Inner thoughts of Mara and Theo');
+  await expect(map.getByRole('button', { name: /present tense/ })).toHaveCount(1);
+
+  await map.getByRole('button', { name: 'Line 4', exact: true }).click();
+  await expect(page.locator('#line-row-4')).toBeFocused();
+  await page.getByRole('button', { name: 'Edit line 4' }).click();
+  await page.getByRole('textbox', { name: 'Line 4' }).fill('Her hands were shaking, so she put them in her coat.');
+  await page.getByRole('button', { name: 'Save line' }).click();
+  await expect(page.getByText(/0 likely issues and 1 worth a look/)).toBeVisible();
+  await expect(page.locator('#body')).toHaveValue(/\nHer hands were shaking/);
+
+  await page.locator('#body').fill('Something new.');
+  await expect(page.getByText(/The draft has changed since this review/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Edit line/ })).toHaveCount(0);
+});
+
 test('if the API goes away after the page loads, the review still finishes', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText(/Server limits/)).toBeVisible();

@@ -40,6 +40,12 @@ The model uses richer definitions internally; your **custom guidelines** overrid
 - **Everything**: full manuscript table including OK lines.
 - **OK lines** collapsible: when you are not on Everything, OK lines may be grouped below for faster scanning.
 
+## Scene map and fixing lines
+
+The **scene map** sits above the table. Each block is a line, coloured by person, and a bar underneath marks a flagged one. Tense comes from common verbs, so it can be wrong in a short scene.
+
+Use **Edit this line** to change a line beside its note. The change goes into your draft, and **Save draft** downloads it. If you edit the draft itself, run the review again first.
+
 ## Export
 
 **Export Markdown** and **Export CSV** default to the **full** review (all lines). Turn on **Exports use visible rows only** to export only what the current table filter shows (filenames `pov-review-filtered.*`).

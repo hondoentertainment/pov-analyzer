@@ -62,6 +62,65 @@ function mindsIn(s) {
   return [...s.matchAll(MIND_RE)].map((m) => ({ who: m[1], verb: m[2] })).filter((m) => !NOT_A_NAME.has(m.who));
 }
 
+/** A line that only marks a new scene or chapter: ***, #, ---, "Chapter Two", "## Part One". */
+const BREAK_RE = /^\s*(?:(?:[*#~•⁂§]\s*){1,7}|[-–—_=]{2,}|#{1,6}\s+\S.*|(?:chapter|part|scene)\s+(?:\d+|[ivxlc]+|\w+)(?:\s*[:.–—-].*)?)\s*$/i;
+
+/** @param {string} line */
+export const isSceneBreak = (line) => BREAK_RE.test(line);
+
+/**
+ * Lines grouped by scene, as 0-based indexes. Breaks belong to no scene, and empty scenes are dropped.
+ * @param {string[]} lines
+ */
+export function splitScenes(lines) {
+  const scenes = [[]];
+  lines.forEach((line, i) => {
+    if (isSceneBreak(line)) scenes.push([]);
+    else if (line.trim()) scenes[scenes.length - 1].push(i);
+  });
+  return scenes.filter((s) => s.length);
+}
+
+const PAST_RE = /\b(hoped|believed|decided|wanted|was|were|had|did|said|went|came|took|looked|turned|walked|stood|sat|knew|thought|felt|saw|heard|made|left|asked|told|ran|held|kept|began|opened|closed|waited|wondered|moved|pulled|put|got|gave|found|smiled|nodded|watched)\b/gi;
+const PRESENT_RE = /\b(is|are|am|has|does|says|goes|comes|takes|looks|turns|walks|stands|sits|knows|thinks|feels|sees|hears|makes|leaves|asks|tells|runs|holds|keeps|begins|opens|closes|waits|wonders|moves|pulls|puts|gets|gives|finds|smiles|nods|watches)\b/gi;
+
+/**
+ * What each scene is doing: its person, its tense and whose thoughts it reports. Dialogue is left out.
+ * @param {string[]} lines
+ */
+export function mapScenes(lines) {
+  const scans = lines.map((l) => stripQuotedForHeuristic(l.trim()));
+  return splitScenes(lines).map((indexes) => {
+    const total = { past: 0, present: 0 };
+    const minds = new Map();
+    const marks = indexes.map((i) => {
+      const s = scans[i];
+      const n = (re) => [...s.matchAll(re)].length;
+      const counts = { first: n(FIRST), second: n(SECOND), third: n(THIRD), past: n(PAST_RE), present: n(PRESENT_RE) };
+      for (const key of Object.keys(total)) total[key] += counts[key];
+      const names = mindsIn(s).map((m) => m.who).filter((who) => !PRONOUN.test(who));
+      for (const who of names) minds.set(who, (minds.get(who) ?? 0) + 1);
+      const person = counts.first ? 'first' : counts.second ? 'second' : counts.third || names.length ? 'third' : null;
+      const tense = counts.past > counts.present ? 'past' : counts.present > counts.past ? 'present' : null;
+      return { line: i + 1, person, tense, minds: names };
+    });
+    // One "my" in a page of "she" is a slip, so lines are counted. A first-person narrator still spends many lines on others.
+    const using = (person) => marks.filter((m) => m.person === person).length;
+    const [first, second, third] = [using('first'), using('second'), using('third')];
+    const lead = first > third * 0.5 && first >= second ? 'first' : second > third ? 'second' : third ? 'third' : null;
+    const sum = total.past + total.present;
+    const tense = sum < 3 ? null : total.past >= sum * 0.65 ? 'past' : total.present >= sum * 0.65 ? 'present' : 'mixed';
+    return {
+      start: indexes[0] + 1,
+      end: indexes[indexes.length - 1] + 1,
+      person: lead,
+      tense,
+      minds: [...minds].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+      lines: marks,
+    };
+  });
+}
+
 /**
  * @param {string[]} lines
  * @param {string} desiredPov
@@ -72,8 +131,12 @@ export function heuristicAnalyze(lines, desiredPov, options = {}) {
   const scans = lines.map((l) => (ignoreDialogue ? stripQuotedForHeuristic(l.trim()) : l.trim()));
   // A first-person story still has lines about other people, so those count only when no line has a narrator.
   const hasNarrator = scans.some((s) => found(s, FIRST).length > 0);
-  // In limited third, the first named character whose thoughts we get is taken as the viewpoint.
-  const viewpoint = scans.flatMap(mindsIn).find((m) => !PRONOUN.test(m.who))?.who;
+  // In limited third, the first named character whose thoughts a scene gives is taken as its viewpoint.
+  const viewpoints = new Map();
+  for (const scene of splitScenes(lines)) {
+    const who = scene.flatMap((i) => mindsIn(scans[i])).find((m) => !PRONOUN.test(m.who))?.who;
+    for (const i of scene) viewpoints.set(i, who);
+  }
 
   return lines.map((original, i) => {
     const line = i + 1;
@@ -81,7 +144,12 @@ export function heuristicAnalyze(lines, desiredPov, options = {}) {
       return { line, original, status: 'ok', notes: 'Blank line.', suggested: null };
     }
 
+    if (isSceneBreak(original)) {
+      return { line, original, status: 'ok', notes: 'Scene break.', suggested: null };
+    }
+
     const scan = scans[i];
+    const viewpoint = viewpoints.get(i);
     const first = found(scan, FIRST);
     const second = found(scan, SECOND);
     const third = found(scan, THIRD);
@@ -119,7 +187,7 @@ export function heuristicAnalyze(lines, desiredPov, options = {}) {
       }
       const other = minds.find((m) => !PRONOUN.test(m.who) && m.who !== viewpoint);
       if (desiredPov === 'third_limited' && other) {
-        hints.push(`Possible head-hop: this gives ${other.who}’s inner state, but the text starts in ${viewpoint}’s. Limited third stays with one character per scene.`);
+        hints.push(`Possible head-hop: this gives ${other.who}’s inner state, but this scene starts in ${viewpoint}’s. Limited third stays with one character per scene.`);
       }
     }
 

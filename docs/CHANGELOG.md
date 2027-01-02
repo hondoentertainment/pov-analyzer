@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Scene map:** each scene as a strip of its lines, with its person, its tense, whose thoughts it gives, and links to flagged lines and tense shifts. Scenes split at `***`, `---`, `#` and chapter headings.
+- **Edit this line** and **Use the suggestion** in the results, and **Save draft**. Rule checks run again at once. After a model review, the changed line waits for the next run.
+- Limited third now allows a new viewpoint at each scene break.
+
 - **Browser mode:** when no API answers, as on a static host, reviews run in the page with the same rules the API falls back to. The page says so and sends nothing. Result `mode` is `browser`.
 - **Try a sample** button, shown while the text box is empty.
 - Rules: possible **head-hops** in limited third, another person's inner state in first person, direct address in third person, and more interior verbs for objective third. Notes name the words they found.

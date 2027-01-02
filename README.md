@@ -66,6 +66,7 @@ Create a `.env` file in the project root (see [`.env.example`](./.env.example)).
 
 ## Features (summary)
 
+- **Scene map** of person, tense and viewpoint, and fixing lines beside their notes.
 - **Ollama** full review with **chunking**, **JSON repair**, and **Zod** validation of returned rows; stricter prompt rules for valid JSON.
 - **Streaming analyze** (`/api/analyze/stream`) with **section progress**, **Cancel**, and **Esc**; SPA uses streaming by default.
 - **Custom POV / house rules**; optional **ignore dialogue** for the **heuristic** pass (on by default).

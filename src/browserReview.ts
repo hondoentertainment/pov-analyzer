@@ -14,6 +14,15 @@ export function reviewInBrowser(text: string, desiredPov: string, ignoreDialogue
   return { summary: heuristicSummary(rows), lines: rows, mode: 'browser' };
 }
 
+/** Puts a changed line back into the draft. The rest of the text, line endings included, stays as it was. */
+export function replaceLine(text: string, line: number, value: string): string {
+  const parts = text.split(/(\r\n|\r|\n)/);
+  const at = (line - 1) * 2;
+  if (at < 0 || at >= parts.length) return text;
+  parts[at] = value.replace(/\s*[\r\n]+\s*/g, ' ');
+  return parts.join('');
+}
+
 /** Reads a draft without uploading it. The Word reader loads only when it is needed. */
 export async function readDraft(file: File): Promise<string> {
   const name = file.name.toLowerCase();
@@ -29,11 +38,16 @@ export async function readDraft(file: File): Promise<string> {
   }
 }
 
-/** Drifts out of close third on purpose: a first-person slip and a head-hop. */
+/** Drifts out of close third on purpose: a first-person slip, a head-hop, and a slip in tense. */
 export const SAMPLE_TEXT = `Mara waited until the last ferry had gone before she opened the letter.
 Mara knew the handwriting. She had known it for eleven years.
 "I told you not to come," Theo said from the end of the dock.
 My hands were shaking, so she put them in her coat.
 Theo wondered whether she had read as far as the second page.
 The harbor lights went out one at a time.
-Mara folded the letter and decided to say nothing.`;
+
+***
+
+Theo hoped she would call. He left the porch light on all night and went up to bed.
+He knew the sound of that engine, and it never came.
+In the morning the boat is gone and the rope is on the dock.`;
